@@ -12,6 +12,10 @@ export function classificacaoTimes(jogadores) {
   }).sort((a, b) => b.total - a.total || a.time.nome.localeCompare(b.time.nome, 'pt-BR'));
 }
 
+/** Quanto o valor do jogador sobe se ele escolher esta opção (o "manter" não tem oferta). */
+export const bonusDaEscolha = (proposta, escolha) =>
+  Number(escolha === proposta.opcao_a ? proposta.oferta_a : proposta.oferta_b) || 0;
+
 /**
  * Monta as 2 opções de uma proposta.
  * - Jogador sem time (1ª proposta): escolhe entre dois times propostos.

@@ -56,7 +56,7 @@ export default function Propostas({ propostas, jogadores }) {
       <h1 className="titulo-caixa mb-4">Propostas</h1>
       <p className="mb-4 text-sm text-suave">
         Cada proposta tem sempre duas opções. Na primeira, o jogador escolhe entre dois times. Nas seguintes, ele decide entre
-        manter o time atual ou trocar pelo time que fez a proposta.
+        manter o time atual ou trocar pelo time que fez a proposta. Quando um time oferece um valor e o jogador aceita, o valor dele no ranking sobe essa quantia.
       </p>
       <h2 className="rotulo">Em aberto ({abertas.length})</h2>
       {abertas.length === 0 ? (

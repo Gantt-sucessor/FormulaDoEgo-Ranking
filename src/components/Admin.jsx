@@ -4,7 +4,7 @@ import { TIMES } from '../data/times.js';
 import { prepararFoto } from '../lib/foto.js';
 import Avatar from './Avatar.jsx';
 import Escudo from './Escudo.jsx';
-import { ordenar, montarOpcoes } from '../lib/regras.js';
+import { ordenar, montarOpcoes, bonusDaEscolha } from '../lib/regras.js';
 import { fmt, fmtPct, lerNumero, pct, sinal } from '../lib/formato.js';
 import { CartaoProposta } from './Propostas.jsx';
 
@@ -216,6 +216,7 @@ function CampoOferta({ valor, onChange }) {
   return (
     <div className="mt-2">
       <label className="rotulo">Quanto oferece ($) — opcional</label>
+      <p className="mb-1 text-xs text-mudo">Se o jogador aceitar, o valor dele sobe esse tanto sozinho.</p>
       <input className="campo" inputMode="numeric" placeholder="0" value={valor} onChange={(e) => onChange(e.target.value ? fmt(lerNumero(e.target.value)) : '')} />
     </div>
   );
@@ -237,6 +238,11 @@ function PropostasAdmin({ jogadores, propostas }) {
   const jaTem = propostas.some((p) => p.status === 'aberta' && p.jogador_id === jogador.id);
   const valida = primeira ? a && b && a !== b : a && a !== jogador.time_id;
   const abertas = propostas.filter((p) => p.status === 'aberta');
+
+  function decidir(p, escolha) {
+    const b = bonusDaEscolha(p, escolha);
+    return rodar(() => store.resolverProposta(p.id, escolha), `Decisão registrada.${b > 0 ? ` O valor do jogador subiu $ ${fmt(b)}.` : ''}`);
+  }
 
   async function criar(e) {
     e.preventDefault();
@@ -289,8 +295,8 @@ function PropostasAdmin({ jogadores, propostas }) {
               jogador={por[p.jogador_id]}
               acoes={
                 <div className="flex flex-wrap justify-end gap-1.5">
-                  <button className="botao botao-mini" disabled={ocupado} onClick={() => rodar(() => store.resolverProposta(p.id, p.opcao_a), 'Decisão registrada.')}>{p.primeira ? 'Escolheu A' : 'Manteve'}</button>
-                  <button className="botao botao-mini" disabled={ocupado} onClick={() => rodar(() => store.resolverProposta(p.id, p.opcao_b), 'Decisão registrada.')}>{p.primeira ? 'Escolheu B' : 'Trocou'}</button>
+                  <button className="botao botao-mini" disabled={ocupado} onClick={() => decidir(p, p.opcao_a)}>{p.primeira ? 'Escolheu A' : 'Manteve'}</button>
+                  <button className="botao botao-mini" disabled={ocupado} onClick={() => decidir(p, p.opcao_b)}>{p.primeira ? 'Escolheu B' : 'Trocou'}</button>
                   <button className="botao botao-perigo botao-mini" disabled={ocupado} onClick={() => window.confirm('Cancelar esta proposta?') && rodar(() => store.removerProposta(p.id))}>Cancelar</button>
                 </div>
               }

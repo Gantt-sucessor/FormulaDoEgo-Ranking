@@ -26,18 +26,7 @@ begin
   insert into public.transferencias (jogador_id, time_anterior, time_novo) values (p_jogador, v_ant, v_novo);
 end $$;
 
--- Resolver proposta agora usa trocar_time (assim a troca também fica registrada).
-create or replace function public.resolver_proposta(p_proposta uuid, p_escolha text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare v public.propostas;
-begin
-  if not public.sou_admin() then raise exception 'sem permissão'; end if;
-  select * into v from public.propostas where id = p_proposta for update;
-  if not found or v.status <> 'aberta' then raise exception 'proposta não está aberta'; end if;
-  if p_escolha not in (v.opcao_a, v.opcao_b) then raise exception 'escolha inválida'; end if;
-  update public.propostas set escolha = p_escolha, status = 'resolvida' where id = p_proposta;
-  perform public.trocar_time(v.jogador_id, p_escolha);
-end $$;
+-- (A função resolver_proposta, que usa trocar_time, fica no arquivo 04.)
 
 revoke execute on function public.trocar_time(uuid, text) from public, anon;
 grant execute on function public.trocar_time(uuid, text) to authenticated;

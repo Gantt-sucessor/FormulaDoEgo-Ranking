@@ -3,6 +3,7 @@
 // Senha do editor no modo demo: "demo".
 import { criarBase, estadoInicial } from './base.js';
 import { blobParaDataUrl } from './foto.js';
+import { bonusDaEscolha } from './regras.js';
 
 const KEY = 'fde-ranking-demo-v1';
 const SESSAO = 'fde-ranking-demo-editor';
@@ -133,6 +134,12 @@ export const store = {
       p.status = 'resolvida';
       p.escolha = escolha;
       moverDeTime(d, p.jogador_id, escolha);
+      const bonus = bonusDaEscolha(p, escolha);
+      const j = d.jogadores.find((x) => x.id === p.jogador_id);
+      if (j && bonus > 0) {
+        d.historico.push({ id: uid(), jogador_id: j.id, valor_anterior: j.valor, valor_novo: j.valor + bonus, criado_em: agora() });
+        j.valor += bonus;
+      }
     }),
   removerProposta: (id) => mutar((d) => (d.propostas = d.propostas.filter((x) => x.id !== id))),
 };
