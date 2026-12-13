@@ -18,7 +18,7 @@ const useHash = () => {
 };
 
 export default function App() {
-  const { jogadores, historico, propostas, aoVivo, carregando, erro, sessao } = useRanking();
+  const { jogadores, historico, propostas, descricoes, aoVivo, carregando, erro, sessao } = useRanking();
   const [login, setLogin] = useState(false);
   const hash = useHash();
 
@@ -69,9 +69,9 @@ export default function App() {
           <Feed historico={historico} jogadores={jogadores} />
         </div>
       )}
-      {aba === 'times' && <Times jogadores={jogadores} />}
+      {aba === 'times' && <Times jogadores={jogadores} descricoes={descricoes} />}
       {aba === 'propostas' && <Propostas propostas={propostas} jogadores={jogadores} />}
-      {aba === 'painel' && sessao.logado && <Admin jogadores={jogadores} propostas={propostas} />}
+      {aba === 'painel' && sessao.logado && <Admin jogadores={jogadores} propostas={propostas} descricoes={descricoes} />}
 
       <footer className="mt-12 text-center text-xs text-mudo">Projeto de fãs, sem fins lucrativos. Blue Lock é de seus respectivos autores.</footer>
       {login && !sessao.logado && <LoginModal onFechar={() => setLogin(false)} />}

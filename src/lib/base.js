@@ -22,5 +22,6 @@ export const estadoInicial = {
   jogadores: [],
   historico: [],
   propostas: [],
+  descricoes: {}, // { time_id: texto } escrito pelo editor
   sessao: { logado: false, email: null },
 };

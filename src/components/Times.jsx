@@ -3,8 +3,9 @@ import { classificacaoTimes } from '../lib/regras.js';
 import { fmt } from '../lib/formato.js';
 import { useNumeroAnimado } from '../hooks/useNumeroAnimado.js';
 import Escudo from './Escudo.jsx';
+import { descricaoDoTime } from '../data/times.js';
 
-function Cartao({ item, pos }) {
+function Cartao({ item, pos, descricao }) {
   const { time, membros, total } = item;
   const total_anim = useNumeroAnimado(total);
   return (
@@ -25,7 +26,7 @@ function Cartao({ item, pos }) {
       </div>
       <p className="mt-3 text-sm rounded border border-linha-forte bg-painel-2 px-3 py-2" style={{ borderLeft: `3px solid ${time.cor}` }}>
         <span className="font-bold text-ouro">★ </span>
-        {time.vantagem}
+        <span className="whitespace-pre-line">{descricao}</span>
       </p>
       <div className="mt-3">
         <p className="rotulo">Elenco ({membros.length})</p>
@@ -34,7 +35,9 @@ function Cartao({ item, pos }) {
         ) : (
           <ul className="flex flex-wrap gap-1.5">
             {membros.map((m) => (
-              <li key={m.id} className="rounded border border-linha-forte bg-painel-2 px-2 py-0.5 text-sm">
+              <li key={m.id} className="flex items-center gap-1.5 rounded border border-linha-forte bg-painel-2 py-0.5 pl-0.5 pr-2 text-sm">
+                {m.foto_url && <img src={m.foto_url} alt="" loading="lazy" className="h-5 w-5 rounded-full object-cover" />}
+                {!m.foto_url && <span className="w-1.5" />}
                 {m.nome}
               </li>
             ))}
@@ -45,7 +48,7 @@ function Cartao({ item, pos }) {
   );
 }
 
-export default function Times({ jogadores }) {
+export default function Times({ jogadores, descricoes }) {
   const classificacao = useMemo(() => classificacaoTimes(jogadores), [jogadores]);
   return (
     <div>
@@ -53,7 +56,7 @@ export default function Times({ jogadores }) {
       <p className="mb-4 text-sm text-suave">A força de cada time é a soma do valor dos jogadores dele.</p>
       <div className="grid gap-4 md:grid-cols-2">
         {classificacao.map((c, i) => (
-          <Cartao key={c.time.id} item={c} pos={i} />
+          <Cartao key={c.time.id} item={c} pos={i} descricao={descricaoDoTime(c.time, descricoes)} />
         ))}
       </div>
     </div>

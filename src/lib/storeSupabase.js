@@ -9,10 +9,11 @@ let sb; // criado em iniciar() — só existe se as chaves estiverem no .env
 const base = criarBase({ ...estadoInicial });
 
 async function carregar() {
-  const [j, h, p] = await Promise.all([
+  const [j, h, p, c] = await Promise.all([
     sb.from('jogadores').select('*'),
     sb.from('historico').select('*').order('criado_em', { ascending: false }).limit(60),
     sb.from('propostas').select('*').order('criado_em', { ascending: false }).limit(100),
+    sb.from('times_config').select('*'), // se a migração 02 ainda não rodou, só ignora
   ]);
   const erro = j.error || h.error || p.error;
   if (erro) {
@@ -25,6 +26,7 @@ async function carregar() {
     jogadores: j.data.map((x) => ({ ...x, valor: Number(x.valor) })),
     historico: h.data.map((x) => ({ ...x, valor_anterior: Number(x.valor_anterior), valor_novo: Number(x.valor_novo) })),
     propostas: p.data,
+    descricoes: c.error ? {} : Object.fromEntries(c.data.map((x) => [x.time_id, x.descricao])),
   });
 }
 
@@ -69,6 +71,22 @@ async function exec(promessa) {
   await carregar();
 }
 
+const PASTA = '/storage/v1/object/public/fotos/';
+const caminhoDaFoto = (url) => (url && url.includes(PASTA) ? url.split(PASTA)[1] : null);
+
+async function enviarFoto(blob) {
+  const caminho = `${crypto.randomUUID()}.jpg`;
+  const { error } = await sb.storage.from('fotos').upload(caminho, blob, { contentType: 'image/jpeg', cacheControl: '31536000' });
+  if (error) throw new Error(traduzir(error));
+  return sb.storage.from('fotos').getPublicUrl(caminho).data.publicUrl;
+}
+// Apagar o arquivo antigo é "melhor esforço": se falhar, não atrapalha o resto.
+const apagarFoto = (url) => {
+  const c = caminhoDaFoto(url);
+  return c ? sb.storage.from('fotos').remove([c]).catch(() => {}) : null;
+};
+const fotoAtual = (id) => store.get().jogadores.find((j) => j.id === id)?.foto_url;
+
 export const store = {
   modo: 'supabase',
   ...base,
@@ -84,10 +102,38 @@ export const store = {
   },
   sair: () => sb.auth.signOut(),
   salvarValor: (id, valor) => exec(sb.rpc('definir_valor', { p_jogador: id, p_valor: valor })),
-  adicionarJogador: ({ nome, valor, time_id }) =>
-    exec(sb.from('jogadores').insert({ nome, valor, time_id: time_id || null })),
+  async adicionarJogador({ nome, valor, time_id, foto }) {
+    const foto_url = foto ? await enviarFoto(foto) : null;
+    try {
+      await exec(sb.from('jogadores').insert({ nome, valor, time_id: time_id || null, foto_url }));
+    } catch (e) {
+      apagarFoto(foto_url);
+      throw e;
+    }
+  },
+  async trocarFoto(id, foto) {
+    const antiga = fotoAtual(id);
+    const foto_url = foto ? await enviarFoto(foto) : null;
+    try {
+      await exec(sb.from('jogadores').update({ foto_url }).eq('id', id));
+    } catch (e) {
+      apagarFoto(foto_url);
+      throw e;
+    }
+    apagarFoto(antiga);
+  },
+  salvarDescricao: (time_id, texto) =>
+    exec(
+      texto.trim()
+        ? sb.from('times_config').upsert({ time_id, descricao: texto.trim(), atualizado_em: new Date().toISOString() })
+        : sb.from('times_config').delete().eq('time_id', time_id),
+    ),
   editarJogador: (id, campos) => exec(sb.from('jogadores').update(campos).eq('id', id)),
-  removerJogador: (id) => exec(sb.from('jogadores').delete().eq('id', id)),
+  async removerJogador(id) {
+    const antiga = fotoAtual(id);
+    await exec(sb.from('jogadores').delete().eq('id', id));
+    apagarFoto(antiga);
+  },
   criarProposta: (p) => exec(sb.from('propostas').insert(p)),
   resolverProposta: (id, escolha) => exec(sb.rpc('resolver_proposta', { p_proposta: id, p_escolha: escolha })),
   removerProposta: (id) => exec(sb.from('propostas').delete().eq('id', id)),

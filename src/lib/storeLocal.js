@@ -2,6 +2,7 @@
 // do mesmo navegador em tempo real. Serve para testar o visual e o fluxo sem Supabase.
 // Senha do editor no modo demo: "demo".
 import { criarBase, estadoInicial } from './base.js';
+import { blobParaDataUrl } from './foto.js';
 
 const KEY = 'fde-ranking-demo-v1';
 const SESSAO = 'fde-ranking-demo-editor';
@@ -20,7 +21,7 @@ function semente() {
     ['Kunigami', 47_000_000, 'barcha'],
     ['Reo', 40_000_000, 'lareal'],
     ['Rin', 36_000_000, 'ajajax'],
-    ['Chigiri', 30_000_000, 'chelsky'],
+    ['Chigiri', 30_000_000, 'bolos'],
     ['Yukimiya', 29_000_000, 'manshine'],
     ['Gagamaru', 28_000_000, null],
   ];
@@ -28,6 +29,7 @@ function semente() {
     jogadores: lista.map(([nome, valor, time_id]) => ({ id: uid(), nome, valor, time_id, criado_em: agora() })),
     historico: [],
     propostas: [],
+    descricoes: {},
   };
 }
 
@@ -49,6 +51,7 @@ function aplicar(d) {
     jogadores: d.jogadores,
     historico: [...d.historico].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60),
     propostas: [...d.propostas].sort((a, b) => b.criado_em.localeCompare(a.criado_em)),
+    descricoes: d.descricoes ?? {},
   });
 }
 
@@ -87,8 +90,20 @@ export const store = {
       d.historico.push({ id: uid(), jogador_id: id, valor_anterior: j.valor, valor_novo: valor, criado_em: agora() });
       j.valor = valor;
     }),
-  adicionarJogador: ({ nome, valor, time_id }) =>
-    mutar((d) => d.jogadores.push({ id: uid(), nome, valor, time_id: time_id || null, criado_em: agora() })),
+  async adicionarJogador({ nome, valor, time_id, foto }) {
+    const foto_url = foto ? await blobParaDataUrl(foto) : null;
+    await mutar((d) => d.jogadores.push({ id: uid(), nome, valor, time_id: time_id || null, foto_url, criado_em: agora() }));
+  },
+  async trocarFoto(id, foto) {
+    const foto_url = foto ? await blobParaDataUrl(foto) : null;
+    await mutar((d) => Object.assign(d.jogadores.find((x) => x.id === id) || {}, { foto_url }));
+  },
+  salvarDescricao: (time_id, texto) =>
+    mutar((d) => {
+      d.descricoes ??= {};
+      if (texto.trim()) d.descricoes[time_id] = texto.trim();
+      else delete d.descricoes[time_id];
+    }),
   editarJogador: (id, campos) =>
     mutar((d) => Object.assign(d.jogadores.find((x) => x.id === id) || {}, campos)),
   removerJogador: (id) =>

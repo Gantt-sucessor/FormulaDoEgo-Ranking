@@ -3,7 +3,7 @@ import { useNumeroAnimado } from '../hooks/useNumeroAnimado.js';
 import { ordenar } from '../lib/regras.js';
 import { fmt, hora, sinal } from '../lib/formato.js';
 import { TIMES_POR_ID } from '../data/times.js';
-import Escudo from './Escudo.jsx';
+import Avatar from './Avatar.jsx';
 
 const ALTURA = 64; // altura de cada linha (px) — as linhas são posicionadas por aqui para poder deslizar
 const MEDALHA = ['text-ouro', 'text-[#cfd6e4]', 'text-[#d99a66]'];
@@ -29,7 +29,7 @@ function Linha({ jogador, pos, mud }) {
           </span>
         )}
       </div>
-      <Escudo timeId={jogador.time_id} tamanho={44} />
+      <Avatar jogador={jogador} tamanho={46} />
       <div className={`placa ${contando || mud ? dir : ''}`} title={time?.nome}>
         <span className="font-display uppercase tracking-wider text-[15px] sm:text-lg leading-tight truncate">{jogador.nome}</span>
         <span

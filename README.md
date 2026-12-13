@@ -11,7 +11,7 @@ Sem o arquivo `.env`, roda em **modo demonstração** (dados só no navegador). 
 
 ## Ligar de verdade (Supabase)
 1. Crie um projeto no Supabase (pode ser um novo, separado do site principal).
-2. **SQL Editor** → cole e rode `supabase/schema.sql`.
+2. **SQL Editor** → cole e rode `supabase/schema.sql` e, em seguida, `supabase/02-fotos-e-descricoes.sql` (fotos dos jogadores e descrição dos times).
 3. **Authentication → Providers → Email**: desligue "Allow new users to sign up" (ninguém mais cria conta).
 4. **Authentication → Users → Add user**: e-mail + senha do Kuromi, marcando "Auto Confirm User".
 5. No SQL Editor: `insert into public.admins (user_id) select id from auth.users where email = 'EMAIL_DO_KUROMI';`
@@ -19,6 +19,6 @@ Sem o arquivo `.env`, roda em **modo demonstração** (dados só no navegador). 
 7. `npm run build` / deploy.
 
 ## Onde editar o quê
-- Times (nome, cor, escudo, texto de vantagem): `src/data/times.js`
+- Times (nome, cor, escudo): `src/data/times.js`. A descrição de cada time o Kuromi edita no site (Painel → Times). Time sem escudo (`escudo: null`) mostra um brasão com iniciais.
 - Escudos: `public/escudos/` (PNG transparente; ao trocar uma imagem, mude o nome do arquivo por causa do cache)
-- Jogadores, valores e propostas: pelo site, logado como editor (aba **Painel**).
+- Jogadores (com foto), valores, descrições e propostas: pelo site, logado como editor (aba **Painel**).

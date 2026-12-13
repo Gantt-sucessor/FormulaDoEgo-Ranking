@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
 import { store } from '../lib/store.js';
 import { TIMES } from '../data/times.js';
+import { prepararFoto } from '../lib/foto.js';
+import Avatar from './Avatar.jsx';
+import Escudo from './Escudo.jsx';
 import { ordenar, montarOpcoes } from '../lib/regras.js';
 import { fmt, fmtPct, lerNumero, pct, sinal } from '../lib/formato.js';
 import { CartaoProposta } from './Propostas.jsx';
@@ -110,31 +113,88 @@ function SelectTime({ valor, onChange, vazio = 'Sem time', ...rest }) {
   );
 }
 
+/** Escolher uma foto (já reduzida e recortada em quadrado antes de enviar). */
+function CampoFoto({ foto, onChange, onErro }) {
+  const [previa, setPrevia] = useState(null);
+  useEffect(() => {
+    if (!foto) return setPrevia(null);
+    const url = URL.createObjectURL(foto);
+    setPrevia(url);
+    return () => URL.revokeObjectURL(url);
+  }, [foto]);
+  async function escolher(e) {
+    const arq = e.target.files?.[0];
+    e.target.value = '';
+    if (!arq) return;
+    try {
+      onChange(await prepararFoto(arq));
+    } catch (err) {
+      onErro(err.message);
+    }
+  }
+  return (
+    <div className="flex items-center gap-3">
+      <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full border border-linha-forte bg-black text-[10px] text-mudo">
+        {previa ? <img src={previa} alt="Prévia da foto" className="h-full w-full object-cover" /> : 'sem foto'}
+      </div>
+      <label className="botao botao-sec botao-mini cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-placar">
+        {foto ? 'Trocar foto' : 'Escolher foto'}
+        <input type="file" accept="image/*" className="sr-only" onChange={escolher} />
+      </label>
+      {foto && <button type="button" className="botao botao-sec botao-mini" onClick={() => onChange(null)}>Tirar</button>}
+    </div>
+  );
+}
+
 function Jogadores({ jogadores }) {
   const lista = useMemo(() => ordenar(jogadores), [jogadores]);
   const [nome, setNome] = useState('');
   const [valor, setValor] = useState('');
   const [timeId, setTimeId] = useState('');
+  const [foto, setFoto] = useState(null);
   const { msg, ocupado, rodar } = useAcao();
+  const [erroFoto, setErroFoto] = useState('');
 
   async function adicionar(e) {
     e.preventDefault();
-    const ok = await rodar(() => store.adicionarJogador({ nome: nome.trim(), valor: lerNumero(valor), time_id: timeId }), 'Jogador adicionado!');
-    if (ok) { setNome(''); setValor(''); setTimeId(''); }
+    setErroFoto('');
+    const ok = await rodar(() => store.adicionarJogador({ nome: nome.trim(), valor: lerNumero(valor), time_id: timeId, foto }), 'Jogador adicionado!');
+    if (ok) { setNome(''); setValor(''); setTimeId(''); setFoto(null); }
+  }
+
+  async function novaFoto(j, arquivo) {
+    try {
+      const blob = await prepararFoto(arquivo);
+      await rodar(() => store.trocarFoto(j.id, blob), `Foto de ${j.nome} atualizada.`);
+    } catch (err) {
+      setErroFoto(err.message);
+    }
   }
 
   return (
     <div className="max-w-3xl">
-      <form onSubmit={adicionar} className="painel p-4 mb-6 grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] items-end">
+      <form onSubmit={adicionar} className="painel p-4 mb-6 grid gap-3 sm:grid-cols-3 items-end">
         <div><label className="rotulo" htmlFor="n1">Nome</label><input id="n1" className="campo" value={nome} onChange={(e) => setNome(e.target.value)} maxLength={40} required /></div>
         <div><label className="rotulo" htmlFor="v1">Valor inicial ($)</label><input id="v1" className="campo" inputMode="numeric" value={valor} onChange={(e) => setValor(e.target.value ? fmt(lerNumero(e.target.value)) : '')} placeholder="0" /></div>
         <div><label className="rotulo" htmlFor="t1">Time</label><SelectTime id="t1" valor={timeId} onChange={setTimeId} /></div>
+        <div className="sm:col-span-3"><label className="rotulo">Foto do jogador (opcional)</label><CampoFoto foto={foto} onChange={setFoto} onErro={setErroFoto} /></div>
         <button className="botao" disabled={ocupado || !nome.trim()}>Adicionar</button>
       </form>
+      {erroFoto && <p role="alert" className="mb-3 text-sm text-perigo">{erroFoto}</p>}
       <Aviso msg={msg} />
       <ul className="grid gap-2">
         {lista.map((j) => (
           <li key={j.id} className="painel flex flex-wrap items-center gap-2 p-2">
+            <div className="flex shrink-0 flex-col items-center gap-1">
+              <Avatar jogador={j} tamanho={44} />
+              <span className="flex gap-1">
+                <label className="cursor-pointer text-[11px] text-placar underline decoration-dotted focus-within:outline focus-within:outline-2 focus-within:outline-placar">
+                  {j.foto_url ? 'trocar' : 'foto'}
+                  <input type="file" accept="image/*" className="sr-only" onChange={(e) => { const a = e.target.files?.[0]; e.target.value = ''; if (a) novaFoto(j, a); }} />
+                </label>
+                {j.foto_url && <button type="button" className="text-[11px] text-mudo underline decoration-dotted" onClick={() => rodar(() => store.trocarFoto(j.id, null), 'Foto removida.')}>tirar</button>}
+              </span>
+            </div>
             <input
               className="campo !w-auto flex-1 min-w-[140px]"
               defaultValue={j.nome}
@@ -227,9 +287,51 @@ function PropostasAdmin({ jogadores, propostas }) {
   );
 }
 
-const ABAS = [['valores', 'Valores'], ['jogadores', 'Jogadores'], ['propostas', 'Propostas']];
+function EditorTime({ time, salva }) {
+  const [texto, setTexto] = useState(salva ?? '');
+  const { msg, ocupado, rodar } = useAcao();
+  useEffect(() => setTexto(salva ?? ''), [salva]); // atualiza se mudar por outro lado
+  const mudou = texto.trim() !== (salva ?? '').trim();
+  return (
+    <article className="painel p-3">
+      <div className="mb-2 flex items-center gap-3">
+        <Escudo timeId={time.id} tamanho={48} />
+        <h3 className="font-display text-lg uppercase tracking-wider">{time.nome}</h3>
+      </div>
+      <label className="rotulo" htmlFor={`d-${time.id}`}>Descrição</label>
+      <textarea
+        id={`d-${time.id}`}
+        className="campo min-h-24"
+        value={texto}
+        maxLength={400}
+        placeholder={time.descricao}
+        onChange={(e) => setTexto(e.target.value)}
+      />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <span className="text-xs text-mudo">{texto.length}/400 — vazio volta ao texto padrão</span>
+        <button className="botao botao-mini" disabled={!mudou || ocupado} onClick={() => rodar(() => store.salvarDescricao(time.id, texto), 'Descrição salva!')}>
+          {ocupado ? 'Salvando…' : 'Salvar'}
+        </button>
+      </div>
+      <Aviso msg={msg} />
+    </article>
+  );
+}
 
-export default function Admin({ jogadores, propostas }) {
+function TimesAdmin({ descricoes }) {
+  return (
+    <div>
+      <p className="mb-4 max-w-2xl text-sm text-suave">O texto que você salvar aparece na aba Times para todo mundo, na hora.</p>
+      <div className="grid gap-4 md:grid-cols-2">
+        {TIMES.map((t) => <EditorTime key={t.id} time={t} salva={descricoes[t.id]} />)}
+      </div>
+    </div>
+  );
+}
+
+const ABAS = [['valores', 'Valores'], ['jogadores', 'Jogadores'], ['propostas', 'Propostas'], ['times', 'Times']];
+
+export default function Admin({ jogadores, propostas, descricoes }) {
   const [aba, setAba] = useState('valores');
   return (
     <div>
@@ -241,6 +343,7 @@ export default function Admin({ jogadores, propostas }) {
       </div>
       {aba === 'valores' && <Valores jogadores={jogadores} />}
       {aba === 'jogadores' && <Jogadores jogadores={jogadores} />}
+      {aba === 'times' && <TimesAdmin descricoes={descricoes} />}
       {aba === 'propostas' && <PropostasAdmin jogadores={jogadores} propostas={propostas} />}
     </div>
   );

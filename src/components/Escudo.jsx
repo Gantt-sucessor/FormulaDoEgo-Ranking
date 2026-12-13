@@ -11,6 +11,20 @@ export default function Escudo({ timeId, tamanho = 40, className = '' }) {
       </svg>
     );
   }
+  if (!time.escudo) {
+    const sigla = time.nome.split(/\s+/).map((p) => p[0]).join('').slice(0, 3).toUpperCase();
+    return (
+      <span
+        role="img"
+        aria-label={time.nome}
+        title={time.nome}
+        style={{ ...estilo, borderColor: time.cor, color: time.cor, fontSize: tamanho * 0.36 }}
+        className={`inline-flex shrink-0 items-center justify-center rounded-full border-2 bg-[#0a0e17] font-display tracking-wide ${className}`}
+      >
+        {sigla}
+      </span>
+    );
+  }
   return (
     <img
       src={time.escudo}
