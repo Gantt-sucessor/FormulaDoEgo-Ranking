@@ -11,7 +11,7 @@ alter table public.transferencias enable row level security;
 drop policy if exists "todos leem transferencias" on public.transferencias;
 create policy "todos leem transferencias" on public.transferencias for select to anon, authenticated using (true);
 -- ninguém escreve direto: só pelas funções abaixo.
-alter publication supabase_realtime add table public.transferencias;
+do $$ begin alter publication supabase_realtime add table public.transferencias; exception when duplicate_object then null; end $$;
 
 -- Troca o time do jogador E registra, de uma vez. (p_time vazio = sem time)
 create or replace function public.trocar_time(p_jogador uuid, p_time text)

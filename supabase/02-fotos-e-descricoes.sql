@@ -15,7 +15,7 @@ drop policy if exists "editor escreve times_config" on public.times_config;
 create policy "todos leem times_config" on public.times_config for select to anon, authenticated using (true);
 create policy "editor escreve times_config" on public.times_config for all to authenticated
   using (public.sou_admin()) with check (public.sou_admin());
-alter publication supabase_realtime add table public.times_config;
+do $$ begin alter publication supabase_realtime add table public.times_config; exception when duplicate_object then null; end $$;
 
 -- Fotos dos jogadores: qualquer um VÊ (pelo link), só o editor ENVIA/TROCA/APAGA.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)

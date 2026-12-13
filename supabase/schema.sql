@@ -93,7 +93,9 @@ grant execute on function public.definir_valor(uuid, bigint) to authenticated;
 grant execute on function public.resolver_proposta(uuid, text) to authenticated;
 
 -- Tempo real: o site recebe as mudanças sem recarregar.
-alter publication supabase_realtime add table public.jogadores, public.historico, public.propostas;
+do $$ begin alter publication supabase_realtime add table public.jogadores; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.historico; exception when duplicate_object then null; end $$;
+do $$ begin alter publication supabase_realtime add table public.propostas; exception when duplicate_object then null; end $$;
 
 -- DEPOIS de criar o usuário do Kuromi (Authentication > Users > Add user, com "Auto Confirm"),
 -- rode isto trocando o e-mail:
