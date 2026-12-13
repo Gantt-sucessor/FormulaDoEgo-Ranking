@@ -202,7 +202,7 @@ function Jogadores({ jogadores }) {
               aria-label={`Nome de ${j.nome}`}
               onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== j.nome) rodar(() => store.editarJogador(j.id, { nome: v })); else e.target.value = j.nome; }}
             />
-            <div className="w-44"><SelectTime valor={j.time_id} aria-label={`Time de ${j.nome}`} onChange={(v) => rodar(() => store.editarJogador(j.id, { time_id: v || null }))} /></div>
+            <div className="w-44"><SelectTime valor={j.time_id} aria-label={`Time de ${j.nome}`} onChange={(v) => rodar(() => store.trocarTime(j.id, v))} /></div>
             <span className="valor-digital text-placar w-36 text-right">${fmt(j.valor)}</span>
             <button className="botao botao-perigo botao-mini" onClick={() => window.confirm(`Remover ${j.nome} do ranking? Não dá para desfazer.`) && rodar(() => store.removerJogador(j.id), `${j.nome} removido.`)}>Remover</button>
           </li>

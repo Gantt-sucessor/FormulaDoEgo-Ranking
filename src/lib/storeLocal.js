@@ -29,6 +29,7 @@ function semente() {
     jogadores: lista.map(([nome, valor, time_id]) => ({ id: uid(), nome, valor, time_id, criado_em: agora() })),
     historico: [],
     propostas: [],
+    transferencias: [],
     descricoes: {},
   };
 }
@@ -51,8 +52,17 @@ function aplicar(d) {
     jogadores: d.jogadores,
     historico: [...d.historico].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60),
     propostas: [...d.propostas].sort((a, b) => b.criado_em.localeCompare(a.criado_em)),
+    transferencias: [...(d.transferencias ?? [])].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60),
     descricoes: d.descricoes ?? {},
   });
+}
+
+function moverDeTime(d, jogadorId, novo) {
+  const j = d.jogadores.find((x) => x.id === jogadorId);
+  novo = novo || null;
+  if (!j || (j.time_id ?? null) === novo) return;
+  (d.transferencias ??= []).push({ id: uid(), jogador_id: jogadorId, time_anterior: j.time_id ?? null, time_novo: novo, criado_em: agora() });
+  j.time_id = novo;
 }
 
 async function mutar(fn) {
@@ -106,11 +116,13 @@ export const store = {
     }),
   editarJogador: (id, campos) =>
     mutar((d) => Object.assign(d.jogadores.find((x) => x.id === id) || {}, campos)),
+  trocarTime: (id, time_id) => mutar((d) => moverDeTime(d, id, time_id)),
   removerJogador: (id) =>
     mutar((d) => {
       d.jogadores = d.jogadores.filter((x) => x.id !== id);
       d.historico = d.historico.filter((x) => x.jogador_id !== id);
       d.propostas = d.propostas.filter((x) => x.jogador_id !== id);
+      d.transferencias = (d.transferencias ?? []).filter((x) => x.jogador_id !== id);
     }),
   criarProposta: (p) =>
     mutar((d) => d.propostas.push({ id: uid(), status: 'aberta', escolha: null, criado_em: agora(), ...p })),
@@ -120,8 +132,7 @@ export const store = {
       if (!p || p.status !== 'aberta') return;
       p.status = 'resolvida';
       p.escolha = escolha;
-      const j = d.jogadores.find((x) => x.id === p.jogador_id);
-      if (j) j.time_id = escolha;
+      moverDeTime(d, p.jogador_id, escolha);
     }),
   removerProposta: (id) => mutar((d) => (d.propostas = d.propostas.filter((x) => x.id !== id))),
 };

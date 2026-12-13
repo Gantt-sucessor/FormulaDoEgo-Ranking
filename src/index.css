@@ -135,7 +135,7 @@ input, select, textarea { font-family: inherit; }
   .placa.desce { border-color: var(--color-perigo); background: #2a1417; box-shadow: 0 0 22px rgb(255 122 122 / 0.30); }
   .valor-digital { font-family: var(--font-digital); letter-spacing: 0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 
-  .delta-flutuante { animation: flutua 6s ease-out forwards; }
+  .delta-flutuante { animation: flutua 9s ease-out forwards; }
   .pulso-vivo { animation: pulso 1.6s ease-in-out infinite; }
 }
 

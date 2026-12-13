@@ -4,6 +4,7 @@ import { ordenar } from '../lib/regras.js';
 import { fmt, hora, sinal } from '../lib/formato.js';
 import { TIMES_POR_ID } from '../data/times.js';
 import Avatar from './Avatar.jsx';
+import TrocaTime from './TrocaTime.jsx';
 
 const ALTURA = 64; // altura de cada linha (px) — as linhas são posicionadas por aqui para poder deslizar
 const MEDALHA = ['text-ouro', 'text-[#cfd6e4]', 'text-[#d99a66]'];
@@ -31,7 +32,14 @@ function Linha({ jogador, pos, mud }) {
       </div>
       <Avatar jogador={jogador} tamanho={46} />
       <div className={`placa ${contando || mud ? dir : ''}`} title={time?.nome}>
-        <span className="font-display uppercase tracking-wider text-[15px] sm:text-lg leading-tight truncate">{jogador.nome}</span>
+        <span className="flex min-w-0 items-center gap-2">
+          <span className="font-display uppercase tracking-wider text-[15px] sm:text-lg leading-tight truncate">{jogador.nome}</span>
+          {mud?.trocou && (
+            <span key={mud.t} className="delta-flutuante flex shrink-0 items-center rounded border border-ok bg-[#0a1a14] px-1.5 py-0.5 shadow-[0_0_12px_rgb(95_211_154/0.4)]">
+              <TrocaTime de={mud.de} para={mud.para} tamanho={20} />
+            </span>
+          )}
+        </span>
         <span
           className={`valor-digital text-[17px] sm:text-[21px] leading-tight ${
             dir === 'sobe' ? 'text-ok' : dir === 'desce' ? 'text-perigo' : 'text-placar'
@@ -44,10 +52,9 @@ function Linha({ jogador, pos, mud }) {
       {mud?.dv ? (
         <span
           key={mud.t}
-          className={`delta-flutuante pointer-events-none absolute right-2 -top-1 z-10 rounded px-1.5 py-0.5 text-[11px] font-bold ${
-            mud.dv > 0 ? 'bg-ok text-black' : 'bg-perigo text-black'
-          }`}
+          className={`delta-flutuante pointer-events-none absolute right-2 -top-1 z-10 flex items-center gap-0.5 rounded px-1.5 py-0.5 text-[11px] font-bold text-black ${mud.dv > 0 ? 'bg-ok' : 'bg-perigo'}`}
         >
+          <span aria-hidden="true">{mud.dv > 0 ? '▲' : '▼'}</span>
           {sinal(mud.dv)}${fmt(Math.abs(mud.dv))}
         </span>
       ) : null}
@@ -62,7 +69,7 @@ export default function PainelRanking({ jogadores, historico, aoVivo, carregando
 
   // Compara com a lista anterior para saber quem subiu/desceu e quanto o valor mudou.
   useEffect(() => {
-    const atual = Object.fromEntries(lista.map((j, i) => [j.id, { pos: i, valor: j.valor }]));
+    const atual = Object.fromEntries(lista.map((j, i) => [j.id, { pos: i, valor: j.valor, time: j.time_id ?? null }]));
     if (anterior.current) {
       const novas = {};
       for (const j of lista) {
@@ -70,7 +77,10 @@ export default function PainelRanking({ jogadores, historico, aoVivo, carregando
         if (!antes) continue;
         const dv = j.valor - antes.valor;
         const dp = antes.pos - atual[j.id].pos;
-        if (dv !== 0 || dp !== 0) novas[j.id] = { dv, dp, t: Date.now() };
+        const trocou = antes.time !== (j.time_id ?? null);
+        if (dv !== 0 || dp !== 0 || trocou) {
+          novas[j.id] = { dv, dp, t: Date.now(), ...(trocou ? { de: antes.time, para: j.time_id ?? null, trocou } : {}) };
+        }
       }
       if (Object.keys(novas).length) {
         setMudancas((m) => ({ ...m, ...novas }));
@@ -80,7 +90,7 @@ export default function PainelRanking({ jogadores, historico, aoVivo, carregando
             for (const id in novas) if (c[id] === novas[id]) delete c[id];
             return c;
           });
-        }, 6000);
+        }, 9000);
       }
     }
     anterior.current = atual;

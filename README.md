@@ -11,7 +11,7 @@ Sem o arquivo `.env`, roda em **modo demonstração** (dados só no navegador). 
 
 ## Ligar de verdade (Supabase)
 1. Crie um projeto no Supabase (pode ser um novo, separado do site principal).
-2. **SQL Editor** → cole e rode `supabase/schema.sql` e, em seguida, `supabase/02-fotos-e-descricoes.sql` (fotos dos jogadores e descrição dos times).
+2. **SQL Editor** → cole e rode `supabase/schema.sql` e, em seguida, `supabase/02-fotos-e-descricoes.sql` (fotos dos jogadores e descrição dos times) e `supabase/03-transferencias.sql` (histórico de trocas de time).
 3. **Authentication → Providers → Email**: desligue "Allow new users to sign up" (ninguém mais cria conta).
 4. **Authentication → Users → Add user**: e-mail + senha do Kuromi, marcando "Auto Confirm User".
 5. No SQL Editor: `insert into public.admins (user_id) select id from auth.users where email = 'EMAIL_DO_KUROMI';`

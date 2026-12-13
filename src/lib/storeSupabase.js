@@ -9,11 +9,12 @@ let sb; // criado em iniciar() — só existe se as chaves estiverem no .env
 const base = criarBase({ ...estadoInicial });
 
 async function carregar() {
-  const [j, h, p, c] = await Promise.all([
+  const [j, h, p, c, t] = await Promise.all([
     sb.from('jogadores').select('*'),
     sb.from('historico').select('*').order('criado_em', { ascending: false }).limit(60),
     sb.from('propostas').select('*').order('criado_em', { ascending: false }).limit(100),
     sb.from('times_config').select('*'), // se a migração 02 ainda não rodou, só ignora
+    sb.from('transferencias').select('*').order('criado_em', { ascending: false }).limit(60), // idem (migração 03)
   ]);
   const erro = j.error || h.error || p.error;
   if (erro) {
@@ -26,6 +27,7 @@ async function carregar() {
     jogadores: j.data.map((x) => ({ ...x, valor: Number(x.valor) })),
     historico: h.data.map((x) => ({ ...x, valor_anterior: Number(x.valor_anterior), valor_novo: Number(x.valor_novo) })),
     propostas: p.data,
+    transferencias: t.error ? [] : t.data,
     descricoes: c.error ? {} : Object.fromEntries(c.data.map((x) => [x.time_id, x.descricao])),
   });
 }
@@ -129,6 +131,13 @@ export const store = {
         : sb.from('times_config').delete().eq('time_id', time_id),
     ),
   editarJogador: (id, campos) => exec(sb.from('jogadores').update(campos).eq('id', id)),
+  async trocarTime(id, time_id) {
+    const r = await sb.rpc('trocar_time', { p_jogador: id, p_time: time_id || '' });
+    // Se o SQL 03 ainda não foi rodado, troca direto (só não fica no histórico).
+    if (r.error?.code === 'PGRST202') return exec(sb.from('jogadores').update({ time_id: time_id || null }).eq('id', id));
+    if (r.error) throw new Error(traduzir(r.error));
+    await carregar();
+  },
   async removerJogador(id) {
     const antiga = fotoAtual(id);
     await exec(sb.from('jogadores').delete().eq('id', id));
