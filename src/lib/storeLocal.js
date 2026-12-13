@@ -1,0 +1,112 @@
+// MODO DEMONSTRAÇÃO: guarda tudo no navegador (localStorage) e avisa as outras abas
+// do mesmo navegador em tempo real. Serve para testar o visual e o fluxo sem Supabase.
+// Senha do editor no modo demo: "demo".
+import { criarBase, estadoInicial } from './base.js';
+
+const KEY = 'fde-ranking-demo-v1';
+const SESSAO = 'fde-ranking-demo-editor';
+const canal = 'BroadcastChannel' in globalThis ? new BroadcastChannel(KEY) : null;
+const base = criarBase({ ...estadoInicial });
+
+const agora = () => new Date().toISOString();
+const uid = () => crypto.randomUUID();
+
+function semente() {
+  const lista = [
+    ['Barou', 100_000_000, 'bastard'],
+    ['Nagi', 88_000_000, 'pxg'],
+    ['Bachira', 66_000_000, 'ubers'],
+    ['Isagi', 50_000_000, 'berserk'],
+    ['Kunigami', 47_000_000, 'barcha'],
+    ['Reo', 40_000_000, 'lareal'],
+    ['Rin', 36_000_000, 'ajajax'],
+    ['Chigiri', 30_000_000, 'chelsky'],
+    ['Yukimiya', 29_000_000, 'manshine'],
+    ['Gagamaru', 28_000_000, null],
+  ];
+  return {
+    jogadores: lista.map(([nome, valor, time_id]) => ({ id: uid(), nome, valor, time_id, criado_em: agora() })),
+    historico: [],
+    propostas: [],
+  };
+}
+
+function ler() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY));
+    if (d?.jogadores) return d;
+  } catch { /* começa do zero */ }
+  const d = semente();
+  localStorage.setItem(KEY, JSON.stringify(d));
+  return d;
+}
+
+function aplicar(d) {
+  base.set({
+    carregando: false,
+    erro: null,
+    aoVivo: true,
+    jogadores: d.jogadores,
+    historico: [...d.historico].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60),
+    propostas: [...d.propostas].sort((a, b) => b.criado_em.localeCompare(a.criado_em)),
+  });
+}
+
+async function mutar(fn) {
+  const d = ler();
+  fn(d);
+  localStorage.setItem(KEY, JSON.stringify(d));
+  canal?.postMessage('mudou');
+  aplicar(d);
+}
+
+function iniciar() {
+  aplicar(ler());
+  if (canal) canal.onmessage = () => aplicar(ler());
+  window.addEventListener('storage', (e) => e.key === KEY && aplicar(ler()));
+  if (sessionStorage.getItem(SESSAO)) base.set({ sessao: { logado: true, email: 'editor (demo)' } });
+}
+
+export const store = {
+  modo: 'demo',
+  ...base,
+  iniciar,
+  async entrar(_email, senha) {
+    if (senha !== 'demo') throw new Error('No modo demonstração a senha é "demo".');
+    sessionStorage.setItem(SESSAO, '1');
+    base.set({ sessao: { logado: true, email: 'editor (demo)' } });
+  },
+  async sair() {
+    sessionStorage.removeItem(SESSAO);
+    base.set({ sessao: { logado: false, email: null } });
+  },
+  salvarValor: (id, valor) =>
+    mutar((d) => {
+      const j = d.jogadores.find((x) => x.id === id);
+      if (!j || valor === j.valor) return;
+      d.historico.push({ id: uid(), jogador_id: id, valor_anterior: j.valor, valor_novo: valor, criado_em: agora() });
+      j.valor = valor;
+    }),
+  adicionarJogador: ({ nome, valor, time_id }) =>
+    mutar((d) => d.jogadores.push({ id: uid(), nome, valor, time_id: time_id || null, criado_em: agora() })),
+  editarJogador: (id, campos) =>
+    mutar((d) => Object.assign(d.jogadores.find((x) => x.id === id) || {}, campos)),
+  removerJogador: (id) =>
+    mutar((d) => {
+      d.jogadores = d.jogadores.filter((x) => x.id !== id);
+      d.historico = d.historico.filter((x) => x.jogador_id !== id);
+      d.propostas = d.propostas.filter((x) => x.jogador_id !== id);
+    }),
+  criarProposta: (p) =>
+    mutar((d) => d.propostas.push({ id: uid(), status: 'aberta', escolha: null, criado_em: agora(), ...p })),
+  resolverProposta: (id, escolha) =>
+    mutar((d) => {
+      const p = d.propostas.find((x) => x.id === id);
+      if (!p || p.status !== 'aberta') return;
+      p.status = 'resolvida';
+      p.escolha = escolha;
+      const j = d.jogadores.find((x) => x.id === p.jogador_id);
+      if (j) j.time_id = escolha;
+    }),
+  removerProposta: (id) => mutar((d) => (d.propostas = d.propostas.filter((x) => x.id !== id))),
+};
