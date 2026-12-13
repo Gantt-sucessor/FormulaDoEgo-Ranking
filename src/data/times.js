@@ -17,7 +17,7 @@ export const TIMES = [
   { id: 'lareal', nome: 'La Real', escudo: '/escudos/la-real.png', cor: '#3a63c4', lema: 'A realeza do futebol.' },
   { id: 'ajajax', nome: 'Ajajax', escudo: '/escudos/ajajax.png', cor: '#d4122b', lema: 'Formação e juventude.' },
   { id: 'arsenaly', nome: 'Arsenaly', escudo: '/escudos/arsenaly.png', cor: '#e03a3a', lema: 'Disparo certeiro.' },
-  { id: 'marseille', nome: 'Marseille', escudo: null, cor: '#35b6e8', lema: 'Garra do sul.' },
+  { id: 'marseille', nome: 'Marseille', escudo: '/escudos/marseille.png', cor: '#35b6e8', lema: 'Garra do sul.' },
   { id: 'bolos', nome: 'Bolos', escudo: '/escudos/bolos.png', cor: '#9d1f35', lema: 'Listras que não se esquecem.' },
   { id: 'chicorid', nome: 'Chicorid', escudo: '/escudos/chicorid.png', cor: '#c93a24', lema: 'Coração e raça.' },
   { id: 'rpb', nome: 'RPB', escudo: '/escudos/rpb.png', cor: '#dc0f3c', lema: 'Energia em campo.' },
