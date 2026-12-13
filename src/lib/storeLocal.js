@@ -94,11 +94,11 @@ export const store = {
     sessionStorage.removeItem(SESSAO);
     base.set({ sessao: { logado: false, email: null } });
   },
-  salvarValor: (id, valor) =>
+  salvarValor: (id, valor, motivo = '') =>
     mutar((d) => {
       const j = d.jogadores.find((x) => x.id === id);
       if (!j || valor === j.valor) return;
-      d.historico.push({ id: uid(), jogador_id: id, valor_anterior: j.valor, valor_novo: valor, criado_em: agora() });
+      d.historico.push({ id: uid(), jogador_id: id, valor_anterior: j.valor, valor_novo: valor, motivo: motivo.trim() || null, criado_em: agora() });
       j.valor = valor;
     }),
   async adicionarJogador({ nome, valor, time_id, foto }) {
@@ -136,9 +136,10 @@ export const store = {
       moverDeTime(d, p.jogador_id, escolha);
       const bonus = bonusDaEscolha(p, escolha);
       const j = d.jogadores.find((x) => x.id === p.jogador_id);
-      if (j && bonus > 0) {
-        d.historico.push({ id: uid(), jogador_id: j.id, valor_anterior: j.valor, valor_novo: j.valor + bonus, criado_em: agora() });
-        j.valor += bonus;
+      if (j && bonus !== 0) {
+        const novo = Math.max(0, j.valor + bonus);
+        if (novo !== j.valor) d.historico.push({ id: uid(), jogador_id: j.id, valor_anterior: j.valor, valor_novo: novo, motivo: null, criado_em: agora() });
+        j.valor = novo;
       }
     }),
   removerProposta: (id) => mutar((d) => (d.propostas = d.propostas.filter((x) => x.id !== id))),

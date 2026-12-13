@@ -56,6 +56,7 @@ function Linha({ jogador, pos, mud }) {
         >
           <span aria-hidden="true">{mud.dv > 0 ? '▲' : '▼'}</span>
           {sinal(mud.dv)}${fmt(Math.abs(mud.dv))}
+          {mud.motivo && <span className="max-w-[180px] truncate font-semibold opacity-80">· {mud.motivo}</span>}
         </span>
       ) : null}
     </div>
@@ -63,6 +64,8 @@ function Linha({ jogador, pos, mud }) {
 }
 
 export default function PainelRanking({ jogadores, historico, aoVivo, carregando }) {
+  const historicoRef = useRef(historico);
+  historicoRef.current = historico;
   const lista = useMemo(() => ordenar(jogadores), [jogadores]);
   const [mudancas, setMudancas] = useState({});
   const anterior = useRef(null);
@@ -79,7 +82,8 @@ export default function PainelRanking({ jogadores, historico, aoVivo, carregando
         const dp = antes.pos - atual[j.id].pos;
         const trocou = antes.time !== (j.time_id ?? null);
         if (dv !== 0 || dp !== 0 || trocou) {
-          novas[j.id] = { dv, dp, t: Date.now(), ...(trocou ? { de: antes.time, para: j.time_id ?? null, trocou } : {}) };
+          const motivo = dv !== 0 ? historicoRef.current.find((h) => h.jogador_id === j.id && h.valor_novo === j.valor)?.motivo : null;
+          novas[j.id] = { dv, dp, motivo, t: Date.now(), ...(trocou ? { de: antes.time, para: j.time_id ?? null, trocou } : {}) };
         }
       }
       if (Object.keys(novas).length) {

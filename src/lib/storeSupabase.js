@@ -103,7 +103,8 @@ export const store = {
     }
   },
   sair: () => sb.auth.signOut(),
-  salvarValor: (id, valor) => exec(sb.rpc('definir_valor', { p_jogador: id, p_valor: valor })),
+  salvarValor: (id, valor, motivo = '') =>
+    exec(sb.rpc('definir_valor', { p_jogador: id, p_valor: valor, ...(motivo.trim() ? { p_motivo: motivo.trim() } : {}) })),
   async adicionarJogador({ nome, valor, time_id, foto }) {
     const foto_url = foto ? await enviarFoto(foto) : null;
     try {

@@ -30,6 +30,7 @@ export default function Feed({ historico, transferencias = [], jogadores }) {
                 <div className="min-w-0">
                   <p className="truncate font-bold">{por[i.jogador_id].nome}</p>
                   <p className="text-xs text-mudo">{hora(i.criado_em)}</p>
+                  {i.motivo && <p className="truncate text-xs italic text-suave">{i.motivo}</p>}
                 </div>
                 {i.tipo === 'valor' ? (
                   <span className={`valor-digital shrink-0 font-bold ${d > 0 ? 'text-ok' : 'text-perigo'}`}>

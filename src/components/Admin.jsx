@@ -5,7 +5,7 @@ import { prepararFoto } from '../lib/foto.js';
 import Avatar from './Avatar.jsx';
 import Escudo from './Escudo.jsx';
 import { ordenar, montarOpcoes, bonusDaEscolha } from '../lib/regras.js';
-import { fmt, fmtPct, lerNumero, pct, sinal } from '../lib/formato.js';
+import { fmt, fmtPct, lerNumero, lerNumeroComSinal, formatarCampoSinal, pct, sinal } from '../lib/formato.js';
 import { CartaoProposta } from './Propostas.jsx';
 
 /** Roda uma ação do store e mostra o erro (se houver) em vez de quebrar a tela. */
@@ -33,7 +33,7 @@ const Aviso = ({ msg }) =>
 
 const AJUSTES = [
   ['−50%', (v) => v * 0.5], ['−10%', (v) => v * 0.9], ['+10%', (v) => v * 1.1], ['+50%', (v) => v * 1.5], ['×2', (v) => v * 2],
-  ['−1 mi', (v) => v - 1_000_000], ['+1 mi', (v) => v + 1_000_000], ['+10 mi', (v) => v + 10_000_000],
+  ['−25%', (v) => v * 0.75], ['−1 mi', (v) => v - 1_000_000], ['−10 mi', (v) => v - 10_000_000], ['+1 mi', (v) => v + 1_000_000], ['+10 mi', (v) => v + 10_000_000],
 ];
 
 /** Formulário "Atualizar valor do jogador" (igual ao da imagem de referência). */
@@ -41,6 +41,7 @@ function Valores({ jogadores }) {
   const lista = useMemo(() => ordenar(jogadores), [jogadores]);
   const [id, setId] = useState('');
   const [texto, setTexto] = useState('');
+  const [motivo, setMotivo] = useState('');
   const { msg, ocupado, rodar } = useAcao();
   const jogador = lista.find((j) => j.id === id) ?? lista[0];
 
@@ -53,8 +54,8 @@ function Valores({ jogadores }) {
   const cor = diff > 0 ? 'text-ok' : diff < 0 ? 'text-perigo' : 'text-texto';
 
   async function aplicar() {
-    const ok = await rodar(() => store.salvarValor(jogador.id, novo), `Valor de ${jogador.nome} atualizado!`);
-    if (ok) setTexto(fmt(novo));
+    const ok = await rodar(() => store.salvarValor(jogador.id, novo, motivo), `Valor de ${jogador.nome} atualizado!`);
+    if (ok) { setTexto(fmt(novo)); setMotivo(''); }
   }
 
   return (
@@ -91,6 +92,15 @@ function Valores({ jogadores }) {
           {fmtPct(pct(jogador.valor, novo))}
         </span>
       )}
+
+      <div className="mt-4">
+        <label className="rotulo" htmlFor="mt">Motivo (opcional)</label>
+        <input id="mt" className="campo" list="motivos" maxLength={60} value={motivo} onChange={(e) => setMotivo(e.target.value)} placeholder="Ex.: Derrota na partida" />
+        <datalist id="motivos">
+          {['Vitória', 'Derrota', 'Bom desempenho', 'Queda de desempenho', 'Lesão', 'Foi contratado', 'Foi dispensado'].map((m) => <option key={m} value={m} />)}
+        </datalist>
+        <p className="mt-1 text-xs text-mudo">Aparece no ranking e em "Últimas atualizações" para todo mundo.</p>
+      </div>
 
       <div className="mt-4 flex items-center justify-between border-t border-linha pt-3">
         <span className="font-bold">Alteração</span>
@@ -215,9 +225,9 @@ function Jogadores({ jogadores }) {
 function CampoOferta({ valor, onChange }) {
   return (
     <div className="mt-2">
-      <label className="rotulo">Quanto oferece ($) — opcional</label>
-      <p className="mb-1 text-xs text-mudo">Se o jogador aceitar, o valor dele sobe esse tanto sozinho.</p>
-      <input className="campo" inputMode="numeric" placeholder="0" value={valor} onChange={(e) => onChange(e.target.value ? fmt(lerNumero(e.target.value)) : '')} />
+      <label className="rotulo">Ajuste no valor ($) — opcional</label>
+      <p className="mb-1 text-xs text-mudo">Se o jogador aceitar, o valor dele muda sozinho. Número positivo = ganha. Com − na frente = perde (ex.: -5.000.000).</p>
+      <input className="campo" inputMode="text" placeholder="0" value={valor} onChange={(e) => onChange(formatarCampoSinal(e.target.value))} />
     </div>
   );
 }
@@ -241,14 +251,14 @@ function PropostasAdmin({ jogadores, propostas }) {
 
   function decidir(p, escolha) {
     const b = bonusDaEscolha(p, escolha);
-    return rodar(() => store.resolverProposta(p.id, escolha), `Decisão registrada.${b > 0 ? ` O valor do jogador subiu $ ${fmt(b)}.` : ''}`);
+    return rodar(() => store.resolverProposta(p.id, escolha), `Decisão registrada.${b > 0 ? ` O valor do jogador subiu $ ${fmt(b)}.` : b < 0 ? ` O valor do jogador caiu $ ${fmt(-b)}.` : ''}`);
   }
 
   async function criar(e) {
     e.preventDefault();
     // Na 1ª proposta cada time pode oferecer um valor; nas outras só o time que propõe (o "manter" não tem oferta).
-    const ofertas = primeira ? { oferta_a: lerNumero(ofA), oferta_b: lerNumero(ofB) } : { oferta_b: lerNumero(ofA) };
-    const so_positivas = Object.fromEntries(Object.entries(ofertas).filter(([, v]) => v > 0));
+    const ofertas = primeira ? { oferta_a: lerNumeroComSinal(ofA), oferta_b: lerNumeroComSinal(ofB) } : { oferta_b: lerNumeroComSinal(ofA) };
+    const so_positivas = Object.fromEntries(Object.entries(ofertas).filter(([, v]) => v !== 0)); // (positivas ou negativas)
     const ok = await rodar(
       () => store.criarProposta({ jogador_id: jogador.id, ...montarOpcoes(jogador, a, b), ...so_positivas }),
       'Proposta criada! Todo mundo já vê.',
