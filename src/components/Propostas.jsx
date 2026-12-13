@@ -1,5 +1,5 @@
 import { TIMES_POR_ID } from '../data/times.js';
-import { hora } from '../lib/formato.js';
+import { fmt, hora } from '../lib/formato.js';
 import Escudo from './Escudo.jsx';
 
 export function Opcao({ timeId, rotulo, marcada, tamanho = 56, destaque }) {
@@ -13,11 +13,13 @@ export function Opcao({ timeId, rotulo, marcada, tamanho = 56, destaque }) {
       <span className="text-[11px] font-bold uppercase tracking-widest text-mudo">{rotulo}</span>
       <Escudo timeId={timeId} tamanho={tamanho} />
       <span className="font-display uppercase tracking-wide text-sm leading-tight">{time?.nome ?? '—'}</span>
-      {destaque && <span className="text-[11px] text-suave">{destaque}</span>}
+      {destaque && <span className="rounded bg-ouro/15 px-1.5 py-0.5 text-xs font-bold text-ouro">{destaque}</span>}
       {marcada && <span className="text-xs font-bold text-ok">✔ ESCOLHIDO</span>}
     </div>
   );
 }
+
+const oferta = (v) => (v > 0 ? `Oferece $ ${fmt(v)}` : null);
 
 export function CartaoProposta({ proposta, jogador, acoes }) {
   const resolvida = proposta.status === 'resolvida';
@@ -32,9 +34,9 @@ export function CartaoProposta({ proposta, jogador, acoes }) {
         </span>
       </div>
       <div className="flex gap-3">
-        <Opcao timeId={proposta.opcao_a} rotulo={rotA} marcada={resolvida ? proposta.escolha === proposta.opcao_a : undefined} />
+        <Opcao timeId={proposta.opcao_a} rotulo={rotA} destaque={oferta(proposta.oferta_a)} marcada={resolvida ? proposta.escolha === proposta.opcao_a : undefined} />
         <div className="self-center font-display text-mudo">VS</div>
-        <Opcao timeId={proposta.opcao_b} rotulo={rotB} marcada={resolvida ? proposta.escolha === proposta.opcao_b : undefined} />
+        <Opcao timeId={proposta.opcao_b} rotulo={rotB} destaque={oferta(proposta.oferta_b)} marcada={resolvida ? proposta.escolha === proposta.opcao_b : undefined} />
       </div>
       {proposta.primeira && !resolvida && <p className="mt-2 text-xs text-mudo">Primeira proposta: é preciso escolher um dos dois times.</p>}
       <div className="mt-3 flex items-center justify-between gap-2">

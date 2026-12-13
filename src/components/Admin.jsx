@@ -212,12 +212,23 @@ function Jogadores({ jogadores }) {
   );
 }
 
+function CampoOferta({ valor, onChange }) {
+  return (
+    <div className="mt-2">
+      <label className="rotulo">Quanto oferece ($) — opcional</label>
+      <input className="campo" inputMode="numeric" placeholder="0" value={valor} onChange={(e) => onChange(e.target.value ? fmt(lerNumero(e.target.value)) : '')} />
+    </div>
+  );
+}
+
 function PropostasAdmin({ jogadores, propostas }) {
   const lista = useMemo(() => ordenar(jogadores), [jogadores]);
   const por = Object.fromEntries(jogadores.map((j) => [j.id, j]));
   const [jid, setJid] = useState('');
   const [a, setA] = useState('');
   const [b, setB] = useState('');
+  const [ofA, setOfA] = useState('');
+  const [ofB, setOfB] = useState('');
   const { msg, ocupado, rodar } = useAcao();
   const jogador = lista.find((j) => j.id === jid) ?? lista[0];
   if (!jogador) return <p className="text-mudo">Cadastre jogadores primeiro.</p>;
@@ -229,11 +240,14 @@ function PropostasAdmin({ jogadores, propostas }) {
 
   async function criar(e) {
     e.preventDefault();
+    // Na 1ª proposta cada time pode oferecer um valor; nas outras só o time que propõe (o "manter" não tem oferta).
+    const ofertas = primeira ? { oferta_a: lerNumero(ofA), oferta_b: lerNumero(ofB) } : { oferta_b: lerNumero(ofA) };
+    const so_positivas = Object.fromEntries(Object.entries(ofertas).filter(([, v]) => v > 0));
     const ok = await rodar(
-      () => store.criarProposta({ jogador_id: jogador.id, ...montarOpcoes(jogador, a, b) }),
+      () => store.criarProposta({ jogador_id: jogador.id, ...montarOpcoes(jogador, a, b), ...so_positivas }),
       'Proposta criada! Todo mundo já vê.',
     );
-    if (ok) { setA(''); setB(''); }
+    if (ok) { setA(''); setB(''); setOfA(''); setOfB(''); }
   }
 
   return (
@@ -241,15 +255,15 @@ function PropostasAdmin({ jogadores, propostas }) {
       <form onSubmit={criar} className="painel p-4 mb-6">
         <h2 className="font-display text-xl uppercase tracking-wider mb-3">Nova proposta</h2>
         <label className="rotulo" htmlFor="pj">Jogador</label>
-        <select id="pj" className="campo mb-3" value={jogador.id} onChange={(e) => { setJid(e.target.value); setA(''); setB(''); }}>
+        <select id="pj" className="campo mb-3" value={jogador.id} onChange={(e) => { setJid(e.target.value); setA(''); setB(''); setOfA(''); setOfB(''); }}>
           {lista.map((j) => <option key={j.id} value={j.id}>{j.nome} — {j.time_id ? TIMES.find((t) => t.id === j.time_id)?.nome : 'sem time'}</option>)}
         </select>
         {primeira ? (
           <>
             <p className="mb-2 text-sm text-suave">Primeira proposta: o jogador escolhe entre <b>dois times</b> (não há opção de manter).</p>
             <div className="grid gap-3 sm:grid-cols-2">
-              <div><label className="rotulo">Opção A</label><SelectTime valor={a} onChange={setA} vazio="Escolha…" /></div>
-              <div><label className="rotulo">Opção B</label><SelectTime valor={b} onChange={setB} vazio="Escolha…" /></div>
+              <div><label className="rotulo">Opção A</label><SelectTime valor={a} onChange={setA} vazio="Escolha…" /><CampoOferta valor={ofA} onChange={setOfA} /></div>
+              <div><label className="rotulo">Opção B</label><SelectTime valor={b} onChange={setB} vazio="Escolha…" /><CampoOferta valor={ofB} onChange={setOfB} /></div>
             </div>
           </>
         ) : (
@@ -257,6 +271,7 @@ function PropostasAdmin({ jogadores, propostas }) {
             <p className="mb-2 text-sm text-suave">O jogador decide entre <b>manter</b> o time atual ou <b>trocar</b> por este:</p>
             <label className="rotulo">Time que está propondo</label>
             <SelectTime valor={a} onChange={setA} vazio="Escolha…" />
+            <CampoOferta valor={ofA} onChange={setOfA} />
           </>
         )}
         {jaTem && <p className="mt-3 text-sm text-ouro">Atenção: {jogador.nome} já tem uma proposta em aberto.</p>}
