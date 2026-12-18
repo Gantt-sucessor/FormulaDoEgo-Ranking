@@ -10,11 +10,11 @@ const SEM_DESCRICAO = 'Sem descrição ainda.';
 export const TIMES = [
   { id: 'bastard', nome: 'Bastard München', escudo: '/escudos/bastard-munchen.png', cor: '#d4a62a', lema: 'O time dos predadores.' },
   { id: 'ubers', nome: 'Ubers', escudo: '/escudos/ubers.png', cor: '#f5c518', lema: 'Tradição e título.' },
-  { id: 'barcha', nome: 'Barcha', escudo: '/escudos/barcha.png', cor: '#3b82d6', lema: 'Futebol de posse e arte.' },
+  { id: 'barcha', nome: 'FC Barcha', escudo: '/escudos/barcha.png', cor: '#3b82d6', lema: 'Futebol de posse e arte.' },
   { id: 'manshine', nome: 'Manshine City', escudo: '/escudos/manshine-city.png', cor: '#9fc3dc', lema: 'Controle total do jogo.' },
   { id: 'berserk', nome: 'Berserk Dortmund', escudo: '/escudos/berserk-dortmund.png', cor: '#ffe100', lema: 'Intensidade até o apito final.' },
   { id: 'pxg', nome: 'PXG', escudo: '/escudos/pxg.png', cor: '#e03a3a', lema: 'Os melhores vêm para cá.' },
-  { id: 'lareal', nome: 'La Real', escudo: '/escudos/la-real.png', cor: '#3a63c4', lema: 'A realeza do futebol.' },
+  { id: 'lareal', nome: ' Re al', escudo: '/escudos/la-real.png', cor: '#3a63c4', lema: 'A realeza do futebol.' },
   { id: 'ajajax', nome: 'Ajajax', escudo: '/escudos/ajajax.png', cor: '#d4122b', lema: 'Formação e juventude.' },
   { id: 'arsenaly', nome: 'Arsenaly', escudo: '/escudos/arsenaly.png', cor: '#e03a3a', lema: 'Disparo certeiro.' },
   { id: 'marseille', nome: 'Marseille', escudo: '/escudos/marseille.png', cor: '#35b6e8', lema: 'Garra do sul.' },
