@@ -42,6 +42,7 @@ function Valores({ jogadores }) {
   const [id, setId] = useState('');
   const [texto, setTexto] = useState('');
   const [motivo, setMotivo] = useState('');
+  const [pctTexto, setPctTexto] = useState('');
   const { msg, ocupado, rodar } = useAcao();
   const jogador = lista.find((j) => j.id === id) ?? lista[0];
 
@@ -52,6 +53,9 @@ function Valores({ jogadores }) {
   const novo = lerNumero(texto);
   const diff = novo - jogador.valor;
   const cor = diff > 0 ? 'text-ok' : diff < 0 ? 'text-perigo' : 'text-texto';
+  const pctNum = Number(pctTexto.replace(',', '.')) || 0;
+  // Aplica a % em cima do valor que está no campo (direcao: 1 sobe, -1 desce).
+  const aplicarPct = (direcao) => setTexto(fmt(Math.max(0, novo * (1 + (direcao * pctNum) / 100))));
 
   async function aplicar() {
     const ok = await rodar(() => store.salvarValor(jogador.id, novo, motivo), `Valor de ${jogador.nome} atualizado!`);
@@ -86,6 +90,19 @@ function Valores({ jogadores }) {
           <button key={nome} type="button" className="botao botao-sec botao-mini" onClick={() => setTexto(fmt(Math.max(0, f(novo))))}>{nome}</button>
         ))}
         <button type="button" className="botao botao-sec botao-mini" onClick={() => setTexto(fmt(jogador.valor))}>Desfazer</button>
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-1.5">
+        <label className="rotulo !mb-0" htmlFor="pc">Outra %</label>
+        <input
+          id="pc"
+          className="campo !w-24 !py-1"
+          inputMode="decimal"
+          placeholder="ex.: 12,5"
+          value={pctTexto}
+          onChange={(e) => setPctTexto(e.target.value.replace(/[^\d.,]/g, ''))}
+        />
+        <button type="button" className="botao botao-sec botao-mini" disabled={!pctNum} onClick={() => aplicarPct(1)}>+ Subir</button>
+        <button type="button" className="botao botao-sec botao-mini" disabled={!pctNum} onClick={() => aplicarPct(-1)}>− Descer</button>
       </div>
       {diff !== 0 && (
         <span className={`mt-3 inline-block rounded-full px-2.5 py-0.5 text-xs font-bold ${diff > 0 ? 'bg-ok/15 text-ok' : 'bg-perigo/15 text-perigo'}`}>
