@@ -3,12 +3,21 @@ import { createPortal } from 'react-dom';
 
 const VIDEO = '/easter-egg-empate.mp4'; // se trocar o vídeo, mude o nome do arquivo
 const CHAVE = 'fde-empates-vistos';
+const VALENDO_DESDE = Date.parse('2026-12-27T02:46:01Z'); // empates que já existiam antes disso não contam
 
 /** Empate no 1º lugar (valor + quem divide o topo), ou lista vazia. Valor 0 não conta. */
 function empates(jogadores) {
   const topo = Math.max(0, ...jogadores.map((j) => j.valor));
   const ids = jogadores.filter((j) => j.valor === topo).map((j) => j.id);
   return topo > 0 && ids.length > 1 ? [`${topo}:${ids.sort().join(',')}`] : [];
+}
+
+/** Alguém do topo mudou de valor (ou foi cadastrado) depois da estreia do easter egg? */
+function empateRecente(jogadores, historico) {
+  const topo = Math.max(0, ...jogadores.map((j) => j.valor));
+  return jogadores
+    .filter((j) => j.valor === topo)
+    .some((j) => [j.criado_em, historico.find((h) => h.jogador_id === j.id)?.criado_em].some((d) => Date.parse(d) > VALENDO_DESDE));
 }
 
 const lerVistos = () => {
@@ -20,7 +29,7 @@ const lerVistos = () => {
 };
 
 /** Toca o vídeo em tela cheia quando surge um empate no top 1. Cada aparelho vê cada empate uma vez. */
-export default function EasterEggEmpate({ jogadores, carregando }) {
+export default function EasterEggEmpate({ jogadores, historico, carregando }) {
   const [aberto, setAberto] = useState(false);
   const [mudo, setMudo] = useState(false);
   const video = useRef(null);
@@ -28,9 +37,11 @@ export default function EasterEggEmpate({ jogadores, carregando }) {
 
   useEffect(() => {
     if (carregando || jogadores.length === 0) return;
+    const abrindo = vistos.current === null;
     vistos.current ??= lerVistos();
     const atuais = empates(jogadores);
-    const novo = atuais.some((e) => !vistos.current.includes(e));
+    // Ao abrir o site, um empate antigo não conta; com o site aberto, todo empate que surgir conta.
+    const novo = atuais.some((e) => !vistos.current.includes(e)) && (!abrindo || empateRecente(jogadores, historico));
     // Guarda só os empates que existem agora: se desfizer e voltar, o vídeo toca de novo.
     vistos.current = atuais;
     try {
@@ -39,7 +50,7 @@ export default function EasterEggEmpate({ jogadores, carregando }) {
       /* navegador sem armazenamento: vale só enquanto a aba estiver aberta */
     }
     if (novo) setAberto(true);
-  }, [jogadores, carregando]);
+  }, [jogadores, carregando]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!aberto) return;

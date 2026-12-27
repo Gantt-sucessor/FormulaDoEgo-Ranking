@@ -75,7 +75,7 @@ export default function App() {
       {aba === 'painel' && sessao.logado && <Admin jogadores={jogadores} propostas={propostas} descricoes={descricoes} />}
 
       <footer className="mt-12 text-center text-xs text-mudo">Projeto de fãs, sem fins lucrativos. Blue Lock é de seus respectivos autores.</footer>
-      <EasterEggEmpate jogadores={jogadores} carregando={carregando} />
+      <EasterEggEmpate jogadores={jogadores} historico={historico} carregando={carregando} />
       {login && !sessao.logado && <LoginModal onFechar={() => setLogin(false)} />}
     </div>
   );
