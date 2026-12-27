@@ -4,7 +4,7 @@ import { TIMES } from '../data/times.js';
 import { prepararFoto } from '../lib/foto.js';
 import Avatar from './Avatar.jsx';
 import Escudo from './Escudo.jsx';
-import { ordenar, montarOpcoes, bonusDaEscolha } from '../lib/regras.js';
+import { ordenar, posicoes, montarOpcoes, bonusDaEscolha } from '../lib/regras.js';
 import { fmt, fmtPct, lerNumero, lerNumeroComSinal, formatarCampoSinal, pct, sinal } from '../lib/formato.js';
 import { CartaoProposta } from './Propostas.jsx';
 
@@ -39,6 +39,7 @@ const AJUSTES = [
 /** Formulário "Atualizar valor do jogador" (igual ao da imagem de referência). */
 function Valores({ jogadores }) {
   const lista = useMemo(() => ordenar(jogadores), [jogadores]);
+  const colocacao = posicoes(lista);
   const [id, setId] = useState('');
   const [texto, setTexto] = useState('');
   const [motivo, setMotivo] = useState('');
@@ -67,7 +68,7 @@ function Valores({ jogadores }) {
       <h2 className="font-display text-xl uppercase tracking-wider mb-3">Atualizar valor do jogador</h2>
       <label className="rotulo" htmlFor="jg">Jogador</label>
       <select id="jg" className="campo mb-4" value={jogador.id} onChange={(e) => setId(e.target.value)}>
-        {lista.map((j, i) => <option key={j.id} value={j.id}>{i + 1}º — {j.nome}</option>)}
+        {lista.map((j, i) => <option key={j.id} value={j.id}>{colocacao[i]}º — {j.nome}</option>)}
       </select>
 
       <p className="rotulo">Valor anterior</p>

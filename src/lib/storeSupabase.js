@@ -9,12 +9,13 @@ let sb; // criado em iniciar() — só existe se as chaves estiverem no .env
 const base = criarBase({ ...estadoInicial });
 
 async function carregar() {
-  const [j, h, p, c, t] = await Promise.all([
+  const [j, h, p, c, t, a] = await Promise.all([
     sb.from('jogadores').select('*'),
     sb.from('historico').select('*').order('criado_em', { ascending: false }).limit(60),
     sb.from('propostas').select('*').order('criado_em', { ascending: false }).limit(100),
     sb.from('times_config').select('*'), // se a migração 02 ainda não rodou, só ignora
     sb.from('transferencias').select('*').order('criado_em', { ascending: false }).limit(60), // idem (migração 03)
+    sb.from('avisos').select('*').order('criado_em', { ascending: false }).limit(60), // idem (migração 06)
   ]);
   const erro = j.error || h.error || p.error;
   if (erro) {
@@ -28,6 +29,7 @@ async function carregar() {
     historico: h.data.map((x) => ({ ...x, valor_anterior: Number(x.valor_anterior), valor_novo: Number(x.valor_novo) })),
     propostas: p.data,
     transferencias: t.error ? [] : t.data,
+    avisos: a.error ? [] : a.data,
     descricoes: c.error ? {} : Object.fromEntries(c.data.map((x) => [x.time_id, x.descricao])),
   });
 }
@@ -70,6 +72,16 @@ const traduzir = (e) => {
 async function exec(promessa) {
   const { error } = await promessa;
   if (error) throw new Error(traduzir(error));
+  await carregar();
+}
+
+// Quadro "Últimas atualizações": cada tipo de item mora numa tabela e tem um campo de texto.
+const QUADRO = { valor: ['historico', 'motivo'], time: ['transferencias', 'motivo'], aviso: ['avisos', 'texto'] };
+
+// Sem a permissão (SQL 06), o banco não dá erro: só não muda nada. Por isso confere se voltou alguma linha.
+async function mexer(consulta) {
+  const { data, error } = await consulta.select('id');
+  if (error || !data.length) throw new Error(error ? traduzir(error) : 'Nada mudou. Confira se o SQL 06 foi rodado.');
   await carregar();
 }
 
@@ -125,6 +137,12 @@ export const store = {
     }
     apagarFoto(antiga);
   },
+  publicarAviso: (texto) => exec(sb.from('avisos').insert({ texto: texto.trim() })),
+  editarItem(tipo, id, texto) {
+    const [tabela, campo] = QUADRO[tipo];
+    return mexer(sb.from(tabela).update({ [campo]: texto.trim() || null }).eq('id', id));
+  },
+  apagarItem: (tipo, id) => mexer(sb.from(QUADRO[tipo][0]).delete().eq('id', id)),
   salvarDescricao: (time_id, texto) =>
     exec(
       texto.trim()

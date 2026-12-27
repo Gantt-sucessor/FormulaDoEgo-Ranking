@@ -31,6 +31,7 @@ function semente() {
     historico: [],
     propostas: [],
     transferencias: [],
+    avisos: [],
     descricoes: {},
   };
 }
@@ -54,6 +55,7 @@ function aplicar(d) {
     historico: [...d.historico].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60),
     propostas: [...d.propostas].sort((a, b) => b.criado_em.localeCompare(a.criado_em)),
     transferencias: [...(d.transferencias ?? [])].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60),
+    avisos: [...(d.avisos ?? [])].sort((a, b) => b.criado_em.localeCompare(a.criado_em)).slice(0, 60),
     descricoes: d.descricoes ?? {},
   });
 }
@@ -80,6 +82,8 @@ function iniciar() {
   window.addEventListener('storage', (e) => e.key === KEY && aplicar(ler()));
   if (sessionStorage.getItem(SESSAO)) base.set({ sessao: { logado: true, email: 'editor (demo)' } });
 }
+
+const QUADRO = { valor: ['historico', 'motivo'], time: ['transferencias', 'motivo'], aviso: ['avisos', 'texto'] };
 
 export const store = {
   modo: 'demo',
@@ -109,6 +113,18 @@ export const store = {
     const foto_url = foto ? await blobParaDataUrl(foto) : null;
     await mutar((d) => Object.assign(d.jogadores.find((x) => x.id === id) || {}, { foto_url }));
   },
+  publicarAviso: (texto) => mutar((d) => (d.avisos ??= []).push({ id: uid(), texto: texto.trim(), criado_em: agora() })),
+  editarItem: (tipo, id, texto) =>
+    mutar((d) => {
+      const [tabela, campo] = QUADRO[tipo];
+      const item = d[tabela]?.find((x) => x.id === id);
+      if (item) item[campo] = texto.trim() || null;
+    }),
+  apagarItem: (tipo, id) =>
+    mutar((d) => {
+      const [tabela] = QUADRO[tipo];
+      d[tabela] = (d[tabela] ?? []).filter((x) => x.id !== id);
+    }),
   salvarDescricao: (time_id, texto) =>
     mutar((d) => {
       d.descricoes ??= {};

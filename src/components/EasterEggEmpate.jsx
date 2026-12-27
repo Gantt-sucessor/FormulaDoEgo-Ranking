@@ -4,13 +4,11 @@ import { createPortal } from 'react-dom';
 const VIDEO = '/easter-egg-empate.mp4'; // se trocar o vídeo, mude o nome do arquivo
 const CHAVE = 'fde-empates-vistos';
 
-/** Um texto para cada empate atual (valor + quem está empatado). Valor 0 não conta. */
+/** Empate no 1º lugar (valor + quem divide o topo), ou lista vazia. Valor 0 não conta. */
 function empates(jogadores) {
-  const porValor = {};
-  for (const j of jogadores) if (j.valor > 0) (porValor[j.valor] ??= []).push(j.id);
-  return Object.entries(porValor)
-    .filter(([, ids]) => ids.length > 1)
-    .map(([valor, ids]) => `${valor}:${ids.sort().join(',')}`);
+  const topo = Math.max(0, ...jogadores.map((j) => j.valor));
+  const ids = jogadores.filter((j) => j.valor === topo).map((j) => j.id);
+  return topo > 0 && ids.length > 1 ? [`${topo}:${ids.sort().join(',')}`] : [];
 }
 
 const lerVistos = () => {
@@ -21,7 +19,7 @@ const lerVistos = () => {
   }
 };
 
-/** Toca o vídeo em tela cheia quando surge um empate. Cada aparelho vê cada empate uma vez. */
+/** Toca o vídeo em tela cheia quando surge um empate no top 1. Cada aparelho vê cada empate uma vez. */
 export default function EasterEggEmpate({ jogadores, carregando }) {
   const [aberto, setAberto] = useState(false);
   const [mudo, setMudo] = useState(false);

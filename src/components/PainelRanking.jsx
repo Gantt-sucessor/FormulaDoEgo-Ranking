@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNumeroAnimado } from '../hooks/useNumeroAnimado.js';
-import { ordenar } from '../lib/regras.js';
+import { ordenar, posicoes } from '../lib/regras.js';
 import { fmt, hora, sinal } from '../lib/formato.js';
 import { TIMES_POR_ID } from '../data/times.js';
 import Avatar from './Avatar.jsx';
@@ -9,7 +9,7 @@ import TrocaTime from './TrocaTime.jsx';
 const ALTURA = 64; // altura de cada linha (px) — as linhas são posicionadas por aqui para poder deslizar
 const MEDALHA = ['text-ouro', 'text-[#cfd6e4]', 'text-[#d99a66]'];
 
-function Linha({ jogador, pos, mud }) {
+function Linha({ jogador, linha, posicao, mud }) {
   const valor = useNumeroAnimado(jogador.valor);
   const contando = valor !== jogador.valor;
   // Cor enquanto está contando: verde se sobe, vermelho se desce.
@@ -17,9 +17,9 @@ function Linha({ jogador, pos, mud }) {
   const time = TIMES_POR_ID[jogador.time_id];
 
   return (
-    <div className="linha-rank" style={{ height: ALTURA, transform: `translateY(${pos * ALTURA}px)` }}>
+    <div className="linha-rank" style={{ height: ALTURA, transform: `translateY(${linha * ALTURA}px)` }}>
       <div className="w-9 sm:w-11 shrink-0 text-right relative">
-        <span className={`font-display text-[30px] sm:text-4xl leading-none ${MEDALHA[pos] ?? 'text-texto'}`}>{pos + 1}</span>
+        <span className={`font-display text-[30px] sm:text-4xl leading-none ${MEDALHA[posicao - 1] ?? 'text-texto'}`}>{posicao}</span>
         {mud?.dp !== 0 && mud?.dp !== undefined && (
           <span
             className={`absolute -right-0.5 -bottom-3 text-[10px] font-bold leading-none ${mud.dp > 0 ? 'text-ok' : 'text-perigo'}`}
@@ -67,12 +67,13 @@ export default function PainelRanking({ jogadores, historico, aoVivo, carregando
   const historicoRef = useRef(historico);
   historicoRef.current = historico;
   const lista = useMemo(() => ordenar(jogadores), [jogadores]);
+  const colocacao = useMemo(() => posicoes(lista), [lista]);
   const [mudancas, setMudancas] = useState({});
   const anterior = useRef(null);
 
   // Compara com a lista anterior para saber quem subiu/desceu e quanto o valor mudou.
   useEffect(() => {
-    const atual = Object.fromEntries(lista.map((j, i) => [j.id, { pos: i, valor: j.valor, time: j.time_id ?? null }]));
+    const atual = Object.fromEntries(lista.map((j, i) => [j.id, { pos: colocacao[i], valor: j.valor, time: j.time_id ?? null }]));
     if (anterior.current) {
       const novas = {};
       for (const j of lista) {
@@ -98,7 +99,7 @@ export default function PainelRanking({ jogadores, historico, aoVivo, carregando
       }
     }
     anterior.current = atual;
-  }, [lista]);
+  }, [lista, colocacao]);
 
   const ultima = historico[0];
 
@@ -120,7 +121,7 @@ export default function PainelRanking({ jogadores, historico, aoVivo, carregando
       ) : (
         <div className="relative" style={{ height: lista.length * ALTURA }}>
           {lista.map((j, i) => (
-            <Linha key={j.id} jogador={j} pos={i} mud={mudancas[j.id]} />
+            <Linha key={j.id} jogador={j} linha={i} posicao={colocacao[i]} mud={mudancas[j.id]} />
           ))}
         </div>
       )}

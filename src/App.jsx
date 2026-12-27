@@ -19,7 +19,7 @@ const useHash = () => {
 };
 
 export default function App() {
-  const { jogadores, historico, transferencias, propostas, descricoes, aoVivo, carregando, erro, sessao } = useRanking();
+  const { jogadores, historico, transferencias, avisos, propostas, descricoes, aoVivo, carregando, erro, sessao } = useRanking();
   const [login, setLogin] = useState(false);
   const hash = useHash();
 
@@ -67,7 +67,7 @@ export default function App() {
       {aba === 'ranking' && (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,600px)_1fr]">
           <PainelRanking jogadores={jogadores} historico={historico} aoVivo={aoVivo} carregando={carregando} />
-          <Feed historico={historico} transferencias={transferencias} jogadores={jogadores} />
+          <Feed historico={historico} transferencias={transferencias} avisos={avisos} jogadores={jogadores} podeEditar={sessao.logado} />
         </div>
       )}
       {aba === 'times' && <Times jogadores={jogadores} descricoes={descricoes} />}

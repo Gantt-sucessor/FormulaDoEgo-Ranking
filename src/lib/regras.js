@@ -1,8 +1,17 @@
 import { TIMES } from '../data/times.js';
 
-/** Maior valor primeiro; empate desempata por nome (assim a ordem nunca "pisca"). */
+/** Maior valor primeiro. Entre empatados, quem foi cadastrado antes é desenhado antes (o nome não conta). */
 export const ordenar = (jogadores) =>
-  [...jogadores].sort((a, b) => b.valor - a.valor || a.nome.localeCompare(b.nome, 'pt-BR'));
+  [...jogadores].sort(
+    (a, b) => b.valor - a.valor || String(a.criado_em).localeCompare(String(b.criado_em)) || String(a.id).localeCompare(String(b.id)),
+  );
+
+/** Posição de cada linha de uma lista já ordenada: mesmo valor = mesma posição (1, 1, 3...). */
+export const posicoes = (lista) => {
+  const p = [];
+  lista.forEach((j, i) => p.push(i > 0 && lista[i - 1].valor === j.valor ? p[i - 1] : i + 1));
+  return p;
+};
 
 /** Soma dos valores dos jogadores de cada time, do maior para o menor. */
 export function classificacaoTimes(jogadores) {
