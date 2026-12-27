@@ -153,3 +153,7 @@ input, select, textarea { font-family: inherit; }
   .linha-rank { transition: none; }
   .delta-flutuante, .pulso-vivo, .entra { animation: none; }
 }
+
+/* Entrada suave do easter egg de empate. */
+.surge-devagar { animation: surge-devagar 1.2s ease-in both; }
+@keyframes surge-devagar { from { opacity: 0; } to { opacity: 1; } }

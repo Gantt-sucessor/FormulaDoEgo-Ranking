@@ -6,6 +6,7 @@ import Times from './components/Times.jsx';
 import Propostas from './components/Propostas.jsx';
 import Admin from './components/Admin.jsx';
 import LoginModal from './components/LoginModal.jsx';
+import EasterEggEmpate from './components/EasterEggEmpate.jsx';
 
 const useHash = () => {
   const [h, setH] = useState(() => location.hash.slice(1) || 'ranking');
@@ -74,6 +75,7 @@ export default function App() {
       {aba === 'painel' && sessao.logado && <Admin jogadores={jogadores} propostas={propostas} descricoes={descricoes} />}
 
       <footer className="mt-12 text-center text-xs text-mudo">Projeto de fãs, sem fins lucrativos. Blue Lock é de seus respectivos autores.</footer>
+      <EasterEggEmpate jogadores={jogadores} carregando={carregando} />
       {login && !sessao.logado && <LoginModal onFechar={() => setLogin(false)} />}
     </div>
   );

@@ -49,3 +49,4 @@ App construído (Vite + React 19 + Tailwind v4 + Supabase), **só visto em print
 - Valor: o Kuromi muda o valor (sobe/desce) no Painel > Valores, com **motivo** opcional que aparece no ranking e no feed. Proposta tem ajuste de valor por time (positivo sobe, negativo = perde; aplicado sozinho ao decidir, nunca abaixo de 0). SQL 04 e 05.
 - Propostas: 1ª (jogador sem time) = escolhe entre 2 times; depois = manter ou trocar. Hoje **o Kuromi registra a decisão** do jogador; jogador decidir sozinho exigiria login por jogador (não feito).
 - Pendente: criar projeto Supabase, rodar o SQL, criar usuário do Kuromi, deploy na Vercel. Ainda não houve push.
+- Easter egg: quando surge empate de valor (acima de 0), `public/easter-egg-empate.mp4` toca para todos (`src/components/EasterEggEmpate.jsx`).
