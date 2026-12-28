@@ -6,10 +6,10 @@ export const ordenar = (jogadores) =>
     (a, b) => b.valor - a.valor || String(a.criado_em).localeCompare(String(b.criado_em)) || String(a.id).localeCompare(String(b.id)),
   );
 
-/** Posição de cada linha de uma lista já ordenada: mesmo valor = mesma posição, sem pular números (1, 1, 2...). */
+/** Posição de cada linha de uma lista já ordenada. Empate divide a posição sem pular números (1, 1, 2...); valor 0 não empata, segue a contagem. */
 export const posicoes = (lista) => {
   const p = [];
-  lista.forEach((j, i) => p.push(i === 0 ? 1 : p[i - 1] + (lista[i - 1].valor === j.valor ? 0 : 1)));
+  lista.forEach((j, i) => p.push(i === 0 ? 1 : p[i - 1] + (j.valor > 0 && lista[i - 1].valor === j.valor ? 0 : 1)));
   return p;
 };
 
